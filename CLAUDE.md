@@ -69,7 +69,7 @@ All runtime config is in `.env` (see `.env.example`). Key env vars:
 
 ## Admin 2FA
 
-`/admin/` requires a TOTP second factor for **every** staff account (django-otp 1.7.5 + qrcode 8.2,
+`/admin/` requires a TOTP second factor for **every** staff account (django-otp 1.8.0 + qrcode 8.2,
 app `admin_2fa/`, ported from the fleet reference Poker_server). The public pages (`/`, `/lang/`,
 `/health/`) see nothing of it.
 
