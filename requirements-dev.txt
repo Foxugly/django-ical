@@ -18,5 +18,5 @@ pytest==9.2.0
     #   pytest-django
 pytest-django==4.14.0
     # via -r requirements-dev.in
-ruff==0.17.6
+ruff==0.17.7
     # via -r requirements-dev.in
