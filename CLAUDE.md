@@ -87,9 +87,9 @@ app `admin_2fa/`, ported from the fleet reference Poker_server). The public page
 - **Lost phone / locked out** (on the box, as `ical-gunicorn` would run it):
 
   ```bash
-  sudo systemd-run --wait --pipe --quiet --uid=django --gid=www-data \
-    -p EnvironmentFile=/run/ical/.env -p WorkingDirectory=/var/www/django_websites/django-ical \
-    /var/www/django_websites/django-ical/.venv/bin/python manage.py admin_2fa_reset <username>
+  sudo systemd-run --wait --pipe --quiet --uid=ical --gid=ical \
+    -p EnvironmentFile=/run/ical/.env -p WorkingDirectory=/srv/ical/django-ical \
+    /srv/ical/django-ical/.venv/bin/python manage.py admin_2fa_reset <username>
   ```
 
   deletes the user's devices (re-enrolment at the next admin login); `--unlock` only clears the delay.

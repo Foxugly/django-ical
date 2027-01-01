@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 #
-# django-ical — SSM deploy step (backend-only, run as the django user).
+# django-ical — SSM deploy step (backend-only, run as the ical user).
 #
 # Called from the deploy workflow via:
 #   aws ssm send-command --document-name AWS-RunShellScript \
-#     --parameters 'commands=["sudo -u django bash .../deploy/ssm-deploy.sh"]'
+#     --parameters 'commands=["sudo -u ical bash .../deploy/ssm-deploy.sh"]'
 #
 # The git reset to origin/main and the root-side install of units / nginx /
 # env-fetch restart already happened (earlier ordered steps of the deploy job in ci.yml).
-# Here we only: refresh deps, migrate, collectstatic, restart the app service.
+# Here we only: refresh deps, migrate, collectstatic. Root restarts the app right after (no sudo here).
 set -euo pipefail
 umask 027
 
-REPO_DIR=/var/www/django_websites/django-ical
+REPO_DIR=/srv/ical/django-ical
 VENV="$REPO_DIR/.venv"
 cd "$REPO_DIR"
 
 # Load runtime secrets so manage.py (migrate) sees DATABASE_URL / SECRET_KEY.
 # In prod there is no on-disk .env anymore — the env lives in tmpfs, written by
-# ical-env-fetch.service. The file is 640 django:www-data, so the django
+# ical-env-fetch.service. The file is 640 ical:ical, so the ical
 # user (owner) can read it.
 # Read as KEY=VALUE lines, like systemd's EnvironmentFile, never executed as shell:
 # a value with ( ) ; $ or spaces (SECRET_KEY) made `. /run/ical/.env` abort the
@@ -30,7 +30,9 @@ if [ -r /run/ical/.env ]; then
   done < /run/ical/.env
 fi
 
-echo "[1/4] pip install"
+export MEDIA_ROOT=/srv/ical/media
+
+echo "[1/3] pip install"
 # The venv must run on $PYTHON (deadsnakes python3.14, root-owned in /usr/bin).
 # A venv on another version is rebuilt at its final path — never built
 # elsewhere and moved, since console-script shebangs (.venv/bin/gunicorn, used
@@ -60,14 +62,10 @@ fi
 "$VENV/bin/pip" install --quiet --no-input --require-hashes --no-deps -r requirements.txt
 "$VENV/bin/pip" check
 
-echo "[2/4] migrate"
+echo "[2/3] migrate"
 "$VENV/bin/python" manage.py migrate --noinput
 
-echo "[3/4] collectstatic"
+echo "[3/3] collectstatic"
 "$VENV/bin/python" manage.py collectstatic --noinput
-
-echo "[4/4] restart ical-gunicorn"
-# Absolute /bin/systemctl so the sudoers Cmnd match is literal (usrmerge).
-sudo /bin/systemctl restart ical-gunicorn
 
 echo "=== django-ical deploy complete ==="

@@ -11,7 +11,7 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 
-# Runs as root to chown /run/ical/.env to django:www-data. IAM identity for
+# Runs as root to chown /run/ical/.env to ical:ical. IAM identity for
 # the SSM call comes from the EC2 instance role via IMDS, not disk creds.
 User=root
 
@@ -26,7 +26,7 @@ ProtectHome=yes
 NoNewPrivileges=yes
 RestrictSUIDSGID=yes
 
-# §3.10: runs as root, so the script must NOT live in the django-writable tree.
+# §3.10: runs as root, so the script must NOT live in the app-writable tree.
 # It is installed root:root 0755 at /usr/local/sbin/ical-env-fetch.sh by
 # ROOT from the committed git blob (see the deploy job in .github/workflows/ci.yml) — deploy/fetch-env-from-ssm.sh
 # is the versioned source, never the execution target.

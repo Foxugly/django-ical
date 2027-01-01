@@ -6,13 +6,13 @@
 #
 # §3.10 / §3.11: the systemd unit and nginx vhost are read from ROOT'S OWN bare
 # mirror (/var/lib/fleet-deploy/django-ical.git, root:root 700) fetched from
-# GitHub at main — never from $INSTALL_DIR, which django owns and could rewrite
+# GitHub at main — never from $INSTALL_DIR, which the app owns and could rewrite
 # before root copies it.
 set -euo pipefail
 
-INSTALL_DIR=/var/www/django_websites/django-ical
-RUN_USER=django
-RUN_GROUP=www-data
+INSTALL_DIR=/srv/ical/django-ical
+RUN_USER=ical
+RUN_GROUP=ical
 # deadsnakes python3.14 (Ubuntu 24.04's system python3 is 3.12); absolute path so
 # the venv never picks up another interpreter from PATH.
 PYTHON=/usr/bin/python3.14
@@ -30,9 +30,7 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 if ! id -u "$RUN_USER" >/dev/null 2>&1; then
-    echo "error: user '$RUN_USER' does not exist on this host." >&2
-    echo "       Create it first: sudo useradd --system --no-create-home --shell /usr/sbin/nologin $RUN_USER" >&2
-    echo "       Then add it to the $RUN_GROUP group: sudo usermod -aG $RUN_GROUP $RUN_USER" >&2
+    echo "error: user '$RUN_USER' does not exist: run deploy/box-setup.sh first." >&2
     exit 1
 fi
 

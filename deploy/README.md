@@ -1,23 +1,20 @@
 # Deploy — ical.foxugly.com
 
-Target: Ubuntu, install path `/var/www/django_websites/django-ical/`, user `django:www-data`, stack nginx + gunicorn + systemd + Let's Encrypt.
+Target: Ubuntu, install path `/srv/ical/django-ical/`, user `ical:ical`, stack nginx + gunicorn + systemd + Let's Encrypt.
 
-Prerequisite: the `django` user exists on the host:
-```bash
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin django
-sudo usermod -aG www-data django
-```
+The site has its own Unix user, `ical`, without sudo (OPERATIONS.md section 3.31). Uploads live in
+`/srv/ical/media`, the only folder nginx can read.
 
 ## Fresh install
 
 ```bash
 # 1) Code
-sudo mkdir -p /var/www/django_websites
-sudo chown django:www-data /var/www/django_websites
-sudo -u django git clone -b main https://github.com/Foxugly/django-ical.git /var/www/django_websites/django-ical
+# user, folders, clone, venv: read the script, then run it
+curl -fsSL https://raw.githubusercontent.com/Foxugly/django-ical/main/deploy/box-setup.sh -o /root/ical-box-setup.sh
+sudo bash /root/ical-box-setup.sh
 
 # 2) Setup (apt deps, venv, .env, migrate, collectstatic, systemd, nginx)
-sudo bash /var/www/django_websites/django-ical/deploy/install.sh
+sudo bash /srv/ical/django-ical/deploy/install.sh
 
 # 3) HTTPS (after DNS A record points to this server)
 sudo certbot --nginx -d ical.foxugly.com --redirect --non-interactive --agree-tos -m <YOUR_EMAIL>
@@ -30,8 +27,8 @@ curl -i https://ical.foxugly.com/
 
 Automatic: every push to `main` runs `.github/workflows/ci.yml` (tests, pip-audit, then OIDC -> SSM).
 Root installs units / nginx from its own bare mirror `/var/lib/fleet-deploy/django-ical.git` at the
-pushed SHA, then `deploy/ssm-deploy.sh` runs as `django` (pip from the hash lock, migrate,
-collectstatic, restart `ical-gunicorn`). **Never `git pull` or run `install.sh` on the box for an
+pushed SHA, then `deploy/ssm-deploy.sh` runs as `ical` (pip from the hash lock, migrate,
+collectstatic) and root restarts `ical-gunicorn`. **Never `git pull` or run `install.sh` on the box for an
 update** (OPERATIONS.md section 3.11). `install.sh` is the original bring-up only.
 
 ## Import prod data (one-time, done)
@@ -47,7 +44,7 @@ tar czf import-clean.tar.gz -C import-clean .
 scp import-clean.tar.gz ubuntu@<EC2_IP>:/tmp/
 
 # On the EC2 — install the data (stops/restarts service, backs up existing db)
-sudo bash /var/www/django_websites/django-ical/deploy/import-data.sh /tmp/import-clean.tar.gz
+sudo bash /srv/ical/django-ical/deploy/import-data.sh /tmp/import-clean.tar.gz
 ```
 
 ## Rollback
