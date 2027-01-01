@@ -4,17 +4,18 @@ After=network.target ical-env-fetch.service
 Requires=ical-env-fetch.service
 
 [Service]
-User=django
-Group=www-data
-# New runtime files (cache, __pycache__, collectstatic) born 640/750, group
-# www-data — no world-read, no per-deploy permission drift.
+User=ical
+Group=ical
+# New runtime files (cache, __pycache__, collectstatic) born 640/750 — no world-read, no per-deploy permission drift.
 UMask=0027
-WorkingDirectory=/var/www/django_websites/django-ical
+WorkingDirectory=/srv/ical/django-ical
 # Secrets now come from SSM via the env-fetch oneshot (tmpfs), not an on-disk .env.
 EnvironmentFile=/run/ical/.env
-ExecStart=/var/www/django_websites/django-ical/.venv/bin/gunicorn django_myical.wsgi:application -c deploy/gunicorn.conf.py
+# Uploads: outside the code, in the only folder nginx may read.
+Environment="MEDIA_ROOT=/srv/ical/media"
+ExecStart=/srv/ical/django-ical/.venv/bin/gunicorn django_myical.wsgi:application -c deploy/gunicorn.conf.py
 # Hardening (OPERATIONS.md §3.22): no privilege escalation, private /tmp, read-only
-# system (/usr, /boot, /etc). Never ProtectSystem=strict: /var/www (media, beat schedule)
+# system (/usr, /boot, /etc). Never ProtectSystem=strict: /srv/ical/media
 # must stay writable.
 NoNewPrivileges=yes
 PrivateTmp=yes

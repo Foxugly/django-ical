@@ -5,5 +5,5 @@
 *.conf                        text eol=lf
 *.yml                         text eol=lf
 *.yaml                        text eol=lf
-deploy/sudoers.d/*            text eol=lf
+
 deploy/env.production.example text eol=lf

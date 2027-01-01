@@ -10,9 +10,9 @@
 #   tar czf import-clean.tar.gz -C import-clean .
 set -euo pipefail
 
-INSTALL_DIR=/var/www/django_websites/django-ical
-RUN_USER=django
-RUN_GROUP=www-data
+INSTALL_DIR=/srv/ical/django-ical
+RUN_USER=ical
+RUN_GROUP=ical
 
 if [ "$EUID" -ne 0 ]; then
     echo "error: run as root (sudo bash deploy/import-data.sh <tarball>)" >&2
@@ -56,10 +56,12 @@ fi
 
 echo "==> Installing db.sqlite3 and media/"
 mv "$STAGE/db.sqlite3" "$INSTALL_DIR/db.sqlite3"
-rm -rf "$INSTALL_DIR/media"
-mv "$STAGE/media" "$INSTALL_DIR/media"
+MEDIA_DIR=/srv/ical/media
+rm -rf "$MEDIA_DIR"
+mv "$STAGE/media" "$MEDIA_DIR"
 chown "$RUN_USER:$RUN_GROUP" "$INSTALL_DIR/db.sqlite3"
-chown -R "$RUN_USER:$RUN_GROUP" "$INSTALL_DIR/media"
+chown -R "$RUN_USER:www-data" "$MEDIA_DIR"
+find "$MEDIA_DIR" -type d -exec chmod 2750 {} +
 
 echo "==> Running migrations against imported DB"
 cd "$INSTALL_DIR"
