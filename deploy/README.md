@@ -13,8 +13,7 @@ The site has its own Unix user, `ical`, without sudo (OPERATIONS.md section 3.31
 curl -fsSL https://raw.githubusercontent.com/Foxugly/django-ical/main/deploy/box-setup.sh -o /root/ical-box-setup.sh
 sudo bash /root/ical-box-setup.sh
 
-# 2) Setup (apt deps, venv, .env, migrate, collectstatic, systemd, nginx)
-sudo bash /srv/ical/django-ical/deploy/install.sh
+# 2) SSM parameters under /ical/prod, then push to main: the deploy installs units and nginx
 
 # 3) HTTPS (after DNS A record points to this server)
 sudo certbot --nginx -d ical.foxugly.com --redirect --non-interactive --agree-tos -m <YOUR_EMAIL>
@@ -28,27 +27,11 @@ curl -i https://ical.foxugly.com/
 Automatic: every push to `main` runs `.github/workflows/ci.yml` (tests, pip-audit, then OIDC -> SSM).
 Root installs units / nginx from its own bare mirror `/var/lib/fleet-deploy/django-ical.git` at the
 pushed SHA, then `deploy/ssm-deploy.sh` runs as `ical` (pip from the hash lock, migrate,
-collectstatic) and root restarts `ical-gunicorn`. **Never `git pull` or run `install.sh` on the box for an
-update** (OPERATIONS.md section 3.11). `install.sh` is the original bring-up only.
-
-## Import prod data (one-time, done)
-
-The historical prod data (db.sqlite3 + media/) is filtered locally to remove webshell uploads, packaged into a tarball, then imported on the server.
-
-```bash
-# On your laptop (one-time)
-python scripts/clean_import.py --src-dir <path-to-old-prod-backup> --dst-dir import-clean
-tar czf import-clean.tar.gz -C import-clean .
-
-# Copy to the EC2
-scp import-clean.tar.gz ubuntu@<EC2_IP>:/tmp/
-
-# On the EC2 — install the data (stops/restarts service, backs up existing db)
-sudo bash /srv/ical/django-ical/deploy/import-data.sh /tmp/import-clean.tar.gz
-```
+collectstatic) and root restarts `ical-gunicorn`. **Never `git pull` on the box for an
+update** (OPERATIONS.md section 3.11).
 
 ## Rollback
 
 DNS-level: revert the A record `ical.foxugly.com` to the old server IP. Effective in ≤ TTL minutes.
 
-DB-level: prod is PostgreSQL now (weekly fleet backup to S3, OPERATIONS.md section 3.23). Historical: `import-data.sh` saved the previous `db.sqlite3` as `db.sqlite3.before-import-YYYYMMDD-HHMMSS` before overwriting. Restore with `mv` + `systemctl restart ical-gunicorn`.
+DB-level: prod is PostgreSQL now (weekly fleet backup to S3, OPERATIONS.md section 3.23).
