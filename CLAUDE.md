@@ -46,7 +46,7 @@ Activate venv first (Windows bash): `source .venv/Scripts/activate`
 - `django_myical/context_processors.site_state` exposes `DEBUG` / `STATE` (environment ribbon in `base.html`).
 - `common_tags.py` sits at the **repo root** and is registered as a template library in settings.
 - Uploads land in `media/documents/` (CSV) and `media/ics/` (generated `.ics`); Django serves them only in DEBUG.
-- `scripts/clean_import.py` + `deploy/import-data.sh` — one-time import of the historical data (done).
+- `scripts/clean_import.py` — one-time import of the historical data (done).
 
 ## Deploy
 
